@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  cold-case-bureau:
+    build: .
+    container_name: cold_case_bureau
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+    volumes:
+      - .:/app
+    restart: unless-stopped

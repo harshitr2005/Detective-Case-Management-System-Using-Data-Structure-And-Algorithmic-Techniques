@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cold Case Bureau — Data Structures & Algorithmic Investigation Engine</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Vis.js for interactive network & hierarchical tree visualizations -->
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+</head>
+<body>
+
+<div class="top-nav">
+  <div class="nav-brand">
+    <div class="badge-icon">⚡</div>
+    <div>
+      <span class="brand-title">COLD CASE BUREAU</span>
+      <span class="brand-sub">Algorithmic Investigation & Forensics System</span>
+    </div>
+  </div>
+
+  <div class="telemetry-bar">
+    <div class="telemetry-pill"><span class="label">CASES:</span> <span id="telem-cases" class="val">0</span></div>
+    <div class="telemetry-pill"><span class="label">QUEUE:</span> <span id="telem-queue" class="val">0</span></div>
+    <div class="telemetry-pill"><span class="label">CLUES:</span> <span id="telem-clues" class="val">0</span></div>
+    <div class="telemetry-pill"><span class="label">SUSPECTS:</span> <span id="telem-suspects" class="val">0</span></div>
+  </div>
+
+  <div class="nav-actions">
+    <button id="btn-load-demo" class="btn btn-accent">⚡ Load Mystery Case (Demo)</button>
+    <button id="btn-reset-sys" class="btn btn-outline-danger">↺ Reset All Data</button>
+  </div>
+</div>
+
+<div class="layout-body">
+  <aside id="sidebar">
+    <div class="sidebar-section-title">INVESTIGATION MODULES</div>
+    <button data-tab="board" class="nav-tab active">
+      <span class="tab-icon">📋</span> All Cases & Sorter <span class="dsa-tag">Linked List</span>
+    </button>
+    <button data-tab="forensics" class="nav-tab">
+      <span class="tab-icon">🔬</span> Forensic Lab & Lab Hours <span class="dsa-tag">Stack & Knapsack</span>
+    </button>
+    <button data-tab="queue" class="nav-tab">
+      <span class="tab-icon">⏳</span> Waiting Queue <span class="dsa-tag">FIFO Queue</span>
+    </button>
+    <button data-tab="assign" class="nav-tab">
+      <span class="tab-icon">🕵️</span> Assign Detectives <span class="dsa-tag">Greedy</span>
+    </button>
+    <button data-tab="alibi" class="nav-tab">
+      <span class="tab-icon">⚖️</span> Alibi & Culprit Finder <span class="dsa-tag">Backtracking</span>
+    </button>
+    <button data-tab="find" class="nav-tab">
+      <span class="tab-icon">🔍</span> Search & Fast Lookup <span class="dsa-tag">BST & Binary</span>
+    </button>
+    <button data-tab="hierarchy" class="nav-tab">
+      <span class="tab-icon">🌲</span> Crime Family Tree <span class="dsa-tag">Binary Tree</span>
+    </button>
+    <button data-tab="network" class="nav-tab">
+      <span class="tab-icon">🕸️</span> Suspect Connections <span class="dsa-tag">Graph BFS</span>
+    </button>
+    <button data-tab="matrix" class="nav-tab">
+      <span class="tab-icon">📊</span> Algorithm Guide <span class="dsa-tag">Big-O Matrix</span>
+    </button>
+  </aside>
+
+  <main id="main">
+
+    <!-- TAB 1: ALL CASES & SORTER -->
+    <section id="board" class="tab active">
+      <div class="section-header">
+        <div>
+          <h2>All Cases & Sorting Engine</h2>
+          <p class="section-desc">Browse and manage cases stored in a custom Linked List. Test Merge Sort vs. Insertion Sort side-by-side with live comparison counters.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Register a New Case</h3>
+        <div class="form-row">
+          <input id="add-id" type="number" placeholder="Case ID (e.g. 101)" class="input-field">
+          <input id="add-name" type="text" placeholder="Primary Suspect Name" class="input-field">
+          <select id="add-priority" class="select-field">
+            <option value="Low">Low Priority</option>
+            <option value="Medium" selected>Medium Priority</option>
+            <option value="High">High Priority</option>
+          </select>
+          <button id="add-btn" class="btn btn-primary">+ Add Case to Registry</button>
+        </div>
+        <div id="add-msg" class="msg-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label>Sort By:</label>
+            <select id="sort-by" class="select-field">
+              <option value="priority">Priority Urgency</option>
+              <option value="date">Date Opened</option>
+              <option value="name">Suspect Name (Alphabetical)</option>
+              <option value="id">Numeric Case ID</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Direction:</label>
+            <select id="sort-order" class="select-field">
+              <option value="desc">Descending (Highest / Newest First)</option>
+              <option value="asc">Ascending (Lowest / Oldest First)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Algorithm:</label>
+            <select id="sort-algo" class="select-field">
+              <option value="merge">Merge Sort (Guaranteed O(n log n))</option>
+              <option value="insertion">Insertion Sort (O(n²))</option>
+            </select>
+          </div>
+          <button id="sort-btn" class="btn btn-secondary">⚡ Sort Cases</button>
+        </div>
+        <div id="sort-note" class="algo-note"></div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>Primary Suspect</th>
+                <th>Priority</th>
+                <th>Investigation Status</th>
+                <th>Date Opened</th>
+                <th>Case Tools</th>
+              </tr>
+            </thead>
+            <tbody id="case-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Case Detail Drawer -->
+      <div id="case-detail" class="card detail-drawer" style="display:none"></div>
+    </section>
+
+    <!-- TAB: FORENSIC LAB & LAB HOURS OPTIMIZER -->
+    <section id="forensics" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>🔬 Forensic Evidence Lab & Lab Hours Optimizer</h2>
+          <p class="section-desc">Inspect and push physical clues to the LIFO Evidence Stack (with Undo), evaluate mathematical conviction strength, and calculate the optimal evidence combination using 0/1 Knapsack Dynamic Programming under limited lab hours.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-row" style="align-items:center;">
+          <label style="font-weight:600; color:var(--text-main); margin-right:8px;">Select Case to Inspect:</label>
+          <select id="forensic-case-select" class="select-field" style="min-width:260px;"></select>
+          <button id="forensic-refresh-btn" class="btn btn-secondary btn-sm">↻ Refresh</button>
+        </div>
+        <div id="forensic-empty-note" class="algo-note" style="display:none; margin-top:10px;">
+          No active cases registered yet. Click <strong>"⚡ Load Mystery Case (Demo)"</strong> at the top to load sample cases.
+        </div>
+      </div>
+
+      <div id="forensic-panel" class="card detail-drawer" style="display:none; margin-top:16px;"></div>
+    </section>
+
+    <!-- TAB 2: WAITING QUEUE -->
+    <section id="queue" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Waiting Queue (Case Intake)</h2>
+          <p class="section-desc">First-come, first-served queue for newly reported incidents. Dequeue cases one by one to move them under active investigation.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="queue-action-row">
+          <button id="next-btn" class="btn btn-accent">▶ Pick Next Case to Investigate (Dequeue)</button>
+          <span class="queue-tip">Transitions status from <em>Open</em> to <em>Under Investigation</em></span>
+        </div>
+        <div id="next-msg" class="msg-box"></div>
+
+        <h3 class="card-title" style="margin-top:20px;">Cases Waiting in Line</h3>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Queue Position</th>
+                <th>Case ID</th>
+                <th>Suspect Name</th>
+                <th>Priority</th>
+                <th>Current Status</th>
+              </tr>
+            </thead>
+            <tbody id="queue-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ASSIGN DETECTIVES -->
+    <section id="assign" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Assign Detectives (Workload Balancing)</h2>
+          <p class="section-desc">Automatically balances detective caseloads. Uses a Greedy heuristic: highest-urgency cases are assigned first to whoever has the fewest active cases.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-row">
+          <button id="assign-btn" class="btn btn-primary">⚖️ Auto-Assign Open Cases</button>
+          <span class="queue-tip">Maximum limit: 4 active cases per detective</span>
+        </div>
+        <div id="assign-summary" class="algo-note" style="margin-top: 10px;"></div>
+
+        <div id="assign-grid" class="detective-grid"></div>
+        <div id="assign-unassigned" style="margin-top: 16px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ALIBI & CULPRIT FINDER -->
+    <section id="alibi" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Alibi & Culprit Finder</h2>
+          <p class="section-desc">Who is lying? Uses Backtracking to test suspect claims against the core rule: exactly one person is the culprit, and only the culprit lies.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Record Suspect Alibi Statement</h3>
+        <div class="form-row">
+          <input id="alibi-name" type="text" placeholder="Suspect Name" class="input-field">
+          <select id="alibi-location" class="select-field">
+            <option>Home</option>
+            <option>Bar</option>
+            <option>Office</option>
+            <option>Gym</option>
+            <option>Park</option>
+          </select>
+          <input id="alibi-with" type="text" placeholder="Claimed Companion (Optional)" class="input-field">
+          <button id="alibi-add" class="btn btn-primary">+ Record Alibi</button>
+        </div>
+        <div id="alibi-msg" class="msg-box"></div>
+
+        <h3 class="card-title" style="margin-top:20px;">Recorded Suspect Statements</h3>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Suspect</th>
+                <th>Claimed Location</th>
+                <th>Claimed to be with</th>
+              </tr>
+            </thead>
+            <tbody id="alibi-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="form-row" style="margin-top:16px;">
+          <button id="alibi-solve" class="btn btn-accent">⚡ Find the Liar / Culprit</button>
+          <button id="alibi-clear" class="btn btn-outline-danger">Clear All Alibis</button>
+        </div>
+
+        <div id="alibi-result"></div>
+        <div id="alibi-trace-container" style="display:none; margin-top:16px;">
+          <h4 class="trace-title">Backtracking Step-by-Step Logic & Pruned Dead Ends:</h4>
+          <div id="alibi-trace" class="trace-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SEARCH & FAST LOOKUP -->
+    <section id="find" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Search Suspects & Fast ID Lookup</h2>
+          <p class="section-desc">Compare Linear Search (checking suspects one by one) against Binary Search (sorting first, then cutting the list in half), or use the Binary Search Tree for instant ID lookups.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Search Suspects by Name Prefix</h3>
+        <div class="form-row">
+          <input id="find-q" type="text" placeholder="Enter starting letters (e.g. 'Ra')" class="input-field">
+          <select id="find-method" class="select-field">
+            <option value="linear">Linear Search (Checks one by one, O(n))</option>
+            <option value="binary">Binary Search (Sorted divide-and-conquer, O(log n))</option>
+          </select>
+          <button id="find-btn" class="btn btn-primary">🔍 Search Suspect Name</button>
+        </div>
+        <div id="find-note" class="algo-note"></div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>Suspect Name</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Date Opened</th>
+              </tr>
+            </thead>
+            <tbody id="find-rows"></tbody>
+          </table>
+        </div>
+
+        <hr class="card-divider">
+
+        <h3 class="card-title">Instant ID Search using Binary Search Tree (BST)</h3>
+        <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">Finds any case by numeric ID in average $O(\log n)$ time by navigating left/right subtrees.</p>
+        <div class="form-row">
+          <input id="id-q" type="number" placeholder="Enter Case ID number" class="input-field">
+          <button id="id-btn" class="btn btn-secondary">⚡ Find by Case ID (BST)</button>
+        </div>
+        <div id="id-result" class="msg-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CRIME FAMILY TREE -->
+    <section id="hierarchy" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Crime Syndicate Hierarchy Tree</h2>
+          <p class="section-desc">Map the crime boss (Root) down to regional captains and smugglers (Binary Tree). Click traversals to watch the search order light up visually on the tree diagram.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid-2col">
+          <div>
+            <h3 class="card-title">Set Main Crime Boss (Root Case)</h3>
+            <div class="form-row">
+              <input id="root-id" type="number" placeholder="Case ID" class="input-field">
+              <input id="root-name" type="text" placeholder="Boss Name" class="input-field">
+              <button id="root-btn" class="btn btn-primary">Set Boss (Root)</button>
+            </div>
+          </div>
+          <div>
+            <h3 class="card-title">Attach Subordinate Cell (Child Node)</h3>
+            <div class="form-row">
+              <input id="sub-parent" type="number" placeholder="Parent ID" class="input-field" style="width:110px;">
+              <input id="sub-id" type="number" placeholder="Child ID" class="input-field" style="width:110px;">
+              <input id="sub-name" type="text" placeholder="Subordinate Name" class="input-field">
+              <select id="sub-side" class="select-field">
+                <option value="left">Left Branch</option>
+                <option value="right">Right Branch</option>
+              </select>
+              <button id="sub-btn" class="btn btn-secondary">Attach Sub-Case</button>
+            </div>
+          </div>
+        </div>
+        <div id="tree-msg" class="msg-box"></div>
+
+        <hr class="card-divider">
+
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label>Traversal Pattern:</label>
+            <select id="tree-order" class="select-field">
+              <option value="inorder">Inorder (Left Subtree → Boss → Right Subtree)</option>
+              <option value="preorder">Preorder (Boss → Left Subtree → Right Subtree)</option>
+              <option value="postorder">Postorder (Left Subtree → Right Subtree → Boss)</option>
+            </select>
+          </div>
+          <button id="tree-btn" class="btn btn-accent">⚡ Animate Tree Traversal</button>
+        </div>
+        <div id="tree-result" class="algo-note"></div>
+
+        <div class="vis-wrapper">
+          <div class="vis-label">Interactive Crime Tree (Drag nodes to inspect branches)</div>
+          <div id="tree-canvas" class="vis-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SUSPECT CONNECTIONS -->
+    <section id="network" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Suspect Connections & Relationship Graph</h2>
+          <p class="section-desc">Visualizes who knows whom as an interactive network graph. Uses Breadth-First Search (BFS) to trace the shortest link of acquaintances between any two suspects.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid-2col">
+          <div>
+            <h3 class="card-title">Connect Two Suspects (Add Link)</h3>
+            <div class="form-row">
+              <input id="net-a" type="text" placeholder="Person 1" class="input-field">
+              <input id="net-b" type="text" placeholder="Person 2" class="input-field">
+              <button id="net-add" class="btn btn-primary">+ Add Connection</button>
+            </div>
+          </div>
+          <div>
+            <h3 class="card-title">Find Shortest Connection Path (BFS)</h3>
+            <div class="form-row">
+              <input id="chk-a" type="text" placeholder="Start Suspect" class="input-field">
+              <input id="chk-b" type="text" placeholder="Target Suspect" class="input-field">
+              <button id="chk-btn" class="btn btn-accent">⚡ Trace Shortest Link (BFS)</button>
+            </div>
+          </div>
+        </div>
+        <div id="net-msg" class="msg-box"></div>
+
+        <div class="vis-wrapper">
+          <div class="vis-label">Interactive Network Map (Nodes light up when connection path is found)</div>
+          <div id="network-canvas" class="vis-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: ALGORITHM GUIDE -->
+    <section id="matrix" class="tab">
+      <div class="section-header">
+        <div>
+          <h2>Algorithm & Data Structure Guide</h2>
+          <p class="section-desc">A complete technical reference showing the Big-O time and space complexity of all 13 algorithms powering this project.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Investigation Feature</th>
+                <th>Data Structure / Algorithm</th>
+                <th>Time Complexity</th>
+                <th>Space Complexity</th>
+                <th>How It Works in This Project</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>All Cases Registry</strong></td>
+                <td>Singly Linked List</td>
+                <td>Insert: O(1) / O(n)<br>Delete: O(n)<br>Traverse: O(n)</td>
+                <td>O(n)</td>
+                <td>Stores cases sequentially with node pointers (<code>logic/case_list.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Fast ID Lookup</strong></td>
+                <td>Binary Search Tree (BST)</td>
+                <td>Search: O(log n) avg, O(n) worst<br>Insert: O(log n) avg</td>
+                <td>O(n)</td>
+                <td>Instantly locates any case by its numeric ID without scanning the list (<code>logic/bst.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Waiting Intake Queue</strong></td>
+                <td>FIFO Queue</td>
+                <td>Enqueue: O(1)<br>Dequeue: O(n)</td>
+                <td>O(n)</td>
+                <td>Dispatches newly reported crimes in the exact order they arrived (<code>logic/queue.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Evidence Stack</strong></td>
+                <td>LIFO Stack</td>
+                <td>Push: O(1)<br>Pop: O(1)</td>
+                <td>O(n)</td>
+                <td>Keeps newly found clues at the top and allows undoing mistakes with Pop (<code>logic/stack.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Total Evidence Score</strong></td>
+                <td>Stack Operator Evaluator</td>
+                <td>O(n)</td>
+                <td>O(n)</td>
+                <td>Calculates math score from clue strengths using operator precedence (<code>logic/expr_eval.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Crime Family Tree</strong></td>
+                <td>Binary Tree</td>
+                <td>Traversals: O(n)</td>
+                <td>O(h) recursion stack</td>
+                <td>Visits syndicate boss and subordinates via Inorder, Preorder, Postorder (<code>logic/case_tree.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Suspect Network</strong></td>
+                <td>Graph & BFS</td>
+                <td>O(V + E)</td>
+                <td>O(V)</td>
+                <td>Finds the shortest link of acquaintances connecting any two suspects (<code>logic/graph.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Merge Sort</strong></td>
+                <td>Merge Sort (Stable)</td>
+                <td>O(n log n) guaranteed</td>
+                <td>O(n)</td>
+                <td>Divides the case list, sorts halves, and merges while counting comparisons (<code>logic/sorting.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Insertion Sort</strong></td>
+                <td>Insertion Sort (Adaptive)</td>
+                <td>O(n²) worst, O(n) best</td>
+                <td>O(1) auxiliary</td>
+                <td>Builds the sorted list item-by-item, ideal for nearly-sorted lists (<code>logic/sorting.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Suspect Search</strong></td>
+                <td>Linear & Binary Search</td>
+                <td>Linear: O(n)<br>Binary: O(log n)</td>
+                <td>O(1)</td>
+                <td>Compares sequential scanning against sorted binary divide-and-conquer (<code>logic/searching.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Detective Allocation</strong></td>
+                <td>Greedy Algorithm</td>
+                <td>O(n · m)</td>
+                <td>O(n + m)</td>
+                <td>Assigns the most urgent cases first to whoever has the fewest cases (<code>logic/greedy.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Lab Hours Optimizer</strong></td>
+                <td>0/1 Knapsack (Dynamic Programming)</td>
+                <td>O(n · W)</td>
+                <td>O(n · W)</td>
+                <td>Finds the best clues to test to maximize total strength within lab hours (<code>logic/dp.py</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Alibi & Culprit Finder</strong></td>
+                <td>Backtracking & CSP</td>
+                <td>O(2ⁿ) with constraint pruning</td>
+                <td>O(n) recursion stack</td>
+                <td>Tests who is telling the truth and immediately prunes contradictory branches (<code>logic/backtracking.py</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- CASE DOSSIER MODAL -->
+<div id="dossier-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <div class="dossier-header">
+      <div>
+        <span class="dossier-stamp">CONFIDENTIAL DOSSIER</span>
+        <h2 id="dossier-title">CASE FILE</h2>
+        <span id="dossier-subtitle" class="dossier-sub">Bureau of Criminal Investigations</span>
+      </div>
+      <button class="modal-close" onclick="closeDossier()">&times;</button>
+    </div>
+    <div id="dossier-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      <button class="btn btn-primary" onclick="closeDossier()">Close File</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Python virtual environment
+venv/
+.env/
+env/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+logic/__pycache__/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
